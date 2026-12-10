@@ -19,8 +19,10 @@ On Windows, this requires a console supporting both bracketed paste and
 PSReadLine enables VT input and requests Win32 key records so that keys such as
 Ctrl+Backspace, Shift+Enter, and Ctrl+[ retain their modifiers and virtual key
 codes. The existing Windows ANSI translator decodes these records before paste
-boundaries are recognized. Console characters are read in batches to avoid a
-native console call for every character of an encoded key record. Setting the
+boundaries are recognized. It also preserves raw paste markers, which ConPTY can
+forward alongside Win32-encoded paste text. Console characters are read in
+batches to avoid a native console call for every character of an encoded key
+record. Setting the
 option to `$false` restores the input
 behavior selected by the host and `PSREADLINE_VTINPUT` on the next prompt.
 

@@ -113,6 +113,36 @@ namespace Test
             Assert.False(map.KeyAvailable);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Win32TransportPreservesRawPasteBoundaries(bool encodeText)
+        {
+            var transport = new WindowsAnsiCharMap(10000) { Win32InputMode = true };
+            var map = new BracketedPasteCharMap(transport, 10000, win32Input: true);
+            const string text = "ABC123\u4e2d\u6587\ud83d\ude00\r\n\t";
+
+            // Windows Terminal sends raw paste markers. ConPTY may encode the
+            // text between them as Win32 records without encoding the markers.
+            Feed(map, "\x1b[200~");
+            Assert.False(map.KeyAvailable);
+            foreach (char c in text)
+            {
+                Feed(map, encodeText ? $"\x1b[0;0;{(int)c};1;0;1_" : c.ToString());
+                Assert.False(map.KeyAvailable);
+            }
+            Feed(map, "\x1b[201~");
+            Assert.Equal(text, map.ReadPaste());
+            Assert.False(map.KeyAvailable);
+
+            // Returning to ordinary Win32 keyboard input preserves modifiers.
+            Feed(map, "\x1b[13;28;13;1;16;1_");
+            var key = map.ReadKey();
+            Assert.Equal(ConsoleKey.Enter, key.Key);
+            Assert.Equal(ConsoleModifiers.Shift, key.Modifiers);
+            Assert.False(map.KeyAvailable);
+        }
+
         [Fact]
         public void LargeWin32PasteAndFollowingKey()
         {

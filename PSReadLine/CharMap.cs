@@ -438,6 +438,18 @@ namespace Microsoft.PowerShell
                 }
 
                 ch = GetSeqChar(2);
+                if (Win32InputMode && _addKeyIndex == 6 && ch == '2' &&
+                    GetSeqChar(3) == '0' && (GetSeqChar(4) == '0' || GetSeqChar(4) == '1') &&
+                    GetSeqChar(5) == '~')
+                {
+                    // ConPTY can pass paste boundaries through as raw VT even
+                    // while the paste's text is encoded as Win32 key records.
+                    // Preserve all six characters for BracketedPasteCharMap;
+                    // the ordinary ANSI key parser would turn ESC[ into Alt+[.
+                    _readKeyIndexFrom = 0;
+                    _readKeyIndexTo = _addKeyIndex;
+                    return true;
+                }
                 if (Win32InputMode && ProcessWin32InputSequence())
                 {
                     return true;
